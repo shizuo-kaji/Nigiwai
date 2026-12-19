@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nigiwai — Measuring Bustle &amp; Crowd Dynamics from Pedestrian Movement</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div>
+          <h1 class="brand-title">
+            <span>Nigiwai</span>
+            <span class="brand-badge">Interactive Demo</span>
+          </h1>
+          <p class="brand-subtitle" data-i18n="hero_sub">
+            Quantifying urban &amp; commercial bustle (“Nigiwai”) from pedestrian trajectories, velocity randomness, Gaussian RBF vector fields, and macro people-flow time series — distinguishing active engagement from mere crowd congestion.
+          </p>
+        </div>
+        <div class="header-actions">
+          <button id="langToggleBtn" class="lang-btn" type="button">日本語 / EN</button>
+          <a class="hdr-link" href="https://doi.org/10.1109/ACCESS.2021.3056698" target="_blank" rel="noopener">
+            IEEE Access Paper ↗
+          </a>
+          <a class="hdr-link" href="https://github.com/shizuo-kaji/Nigiwai" target="_blank" rel="noopener">
+            GitHub &amp; Python Package ↗
+          </a>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tab-kinematics" type="button" data-i18n="tab1">
+          1. Kinematic Nigiwai (IEEE Access)
+        </button>
+        <button class="tab-btn" data-tab="tab-randomness" type="button" data-i18n="tab2">
+          2. Velocity Randomness (Circular Stats)
+        </button>
+        <button class="tab-btn" data-tab="tab-vectorfield" type="button" data-i18n="tab3">
+          3. RBF Vector Field (Curl &amp; Div)
+        </button>
+        <button class="tab-btn" data-tab="tab-timeseries" type="button" data-i18n="tab4">
+          4. Macro People-Flow Time Series
+        </button>
+        <button class="tab-btn" data-tab="tab-docs" type="button" data-i18n="tab5">
+          5. Math, Data &amp; Python API
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- ==================== TAB 1: PAIRWISE KINEMATIC NIGIWAI ==================== -->
+    <section id="tab-kinematics" class="tab-panel active">
+      <div class="layout-grid">
+        <aside>
+          <div class="card">
+            <h2 class="card-title" data-i18n="kin_dataset_title">Scenario &amp; Input Trajectory</h2>
+            <div class="control-group">
+              <label class="control-label" for="kinScenarioSelect">
+                <span data-i18n="preset_benchmark">Preset Benchmark</span>
+              </label>
+              <select id="kinScenarioSelect">
+                <option value="density_challenge">Shopping-100 vs. Passing-700 (7× Crowd Test)</option>
+                <option value="circulate_equal">Circular Street: Shopping vs. Passing (Equal Count)</option>
+                <option value="twoshops_street">Two-Shops Corridor vs. Pure Passing</option>
+                <option value="mot16_04">MOT16-04 Real Street Video Benchmark (Public)</option>
+                <option value="supermarket">Indoor Supermarket Aisles (Vadere)</option>
+                <option value="live_sim">Live Browser Crowd Simulator (Interactive)</option>
+              </select>
+            </div>
+            <p id="kinScenarioDesc" class="card-desc"></p>
+
+            <!-- Live Simulator Panel (visible when live_sim selected) -->
+            <div id="liveSimControls" class="pill-note hidden" style="margin-bottom:0.8rem;">
+              <div style="font-weight:700;color:#0f172a;margin-bottom:0.45rem;" data-i18n="sim_params">
+                Live Agent Crowd Generator
+              </div>
+              <div class="control-group">
+                <div class="control-label"><span>Shoppers</span><span id="simShoppersVal" class="control-val">36</span></div>
+                <input id="simShoppers" type="range" min="0" max="90" step="2" value="36" />
+              </div>
+              <div class="control-group">
+                <div class="control-label"><span>Passersby</span><span id="simPassersVal" class="control-val">64</span></div>
+                <input id="simPassers" type="range" min="0" max="140" step="2" value="64" />
+              </div>
+              <div class="control-group">
+                <div class="control-label"><span>Shop Dwell Frames</span><span id="simDwellVal" class="control-val">18</span></div>
+                <input id="simDwell" type="range" min="4" max="45" step="1" value="18" />
+              </div>
+              <div class="control-group">
+                <div class="control-label"><span>Social Group Ratio</span><span id="simGroupVal" class="control-val">0.25</span></div>
+                <input id="simGroup" type="range" min="0" max="0.8" step="0.05" value="0.25" />
+              </div>
+              <button id="simRegenBtn" class="btn btn-primary" type="button" style="width:100%;margin-top:0.35rem;">
+                ↻ Resimulate Crowd
+              </button>
+            </div>
+
+            <div id="kinDropzone" class="dropzone">
+              <strong data-i18n="upload_prompt">Drop your Vadere .traj/.txt or Tracking .csv</strong><br />
+              <span style="font-size:0.73rem;">100% local in-browser computation (no data leaves your machine)</span>
+              <input id="kinFileInput" type="file" accept=".txt,.traj,.csv" class="hidden" />
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">
+              <span data-i18n="kin_params_title">Kinematic Hyperparameters</span>
+              <button id="densityModeBtn" class="btn btn-toggle" type="button" title="Set W_v = ∞ (Pure Density Baseline)">
+                Density (Wᵥ = ∞)
+              </button>
+            </h2>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Velocity Scale Wᵥ</span>
+                <span id="kinWvVal" class="control-val">0.001</span>
+              </div>
+              <input id="kinWvSlider" type="range" min="-3.3" max="1.0" step="0.05" value="-3.0" />
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Distance Scale W_d</span>
+                <span id="kinWdVal" class="control-val">0.40</span>
+              </div>
+              <input id="kinWdSlider" type="range" min="0.15" max="5.0" step="0.05" value="0.40" />
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Distance EMA α / Velocity EMA β</span>
+                <span id="kinAlphaVal" class="control-val">0.90 / 0.90</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;">
+                <input id="kinAlphaSlider" type="range" min="0.1" max="1.0" step="0.05" value="0.90" />
+                <input id="kinBetaSlider" type="range" min="0.1" max="1.0" step="0.05" value="0.90" />
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label"><span data-i18n="heatmap_layer">ROI Heatmap Overlay</span></div>
+              <select id="kinHeatmapMode">
+                <option value="instant">Instantaneous Local ROI Nigiwai</option>
+                <option value="accum">Time-Aggregated Shop Attractiveness (Fig. 7)</option>
+                <option value="off">Pedestrians Only (Hide ROI Grid)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label"><span data-i18n="compare_pane">Right Viewport Comparison</span></div>
+              <select id="kinRightMode">
+                <option value="scenario">Paired Scenario (Shopping vs. Passing)</option>
+                <option value="density">Proposed Nigiwai vs. Density Model (Wᵥ = ∞)</option>
+                <option value="single">Single Large Viewport</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" data-i18n="robustness_title">Tracking Error Stress-Test (Sec. IV-C)</h2>
+            <div class="control-group">
+              <div class="control-label">
+                <span>Mis-detection Dropout</span>
+                <span id="kinDropVal" class="control-val">0%</span>
+              </div>
+              <input id="kinDropSlider" type="range" min="0" max="0.35" step="0.05" value="0" />
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>ID-Switch Track Splits</span>
+                <span id="kinSplitVal" class="control-val">0</span>
+              </div>
+              <input id="kinSplitSlider" type="range" min="0" max="3" step="1" value="0" />
+            </div>
+            <div class="btn-row" style="margin-top:0.5rem;">
+              <button id="clearProbesBtn" class="btn" type="button">Clear Clicked ROI Pins</button>
+              <button id="exportKinCsvBtn" class="btn" type="button">⬇ Export CSV</button>
+            </div>
+          </div>
+        </aside>
+
+        <div>
+          <div class="kpi-strip">
+            <div class="kpi-box">
+              <div class="kpi-label" id="kpiLeftTitle">Primary Pedestrian Nigiwai</div>
+              <div class="kpi-value" id="kpiLeftPed">—</div>
+              <div class="kpi-sub" id="kpiLeftRoi">Global ROI: —</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label" id="kpiRightTitle">Comparison Score</div>
+              <div class="kpi-value" id="kpiRightPed">—</div>
+              <div class="kpi-sub" id="kpiRightRoi">Global ROI: —</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">Separation Ratio (Left / Right)</div>
+              <div class="kpi-value" id="kpiSeparation">—</div>
+              <div class="kpi-sub" id="kpiSepNote">Steady-state window average</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span data-i18n="arena_heading">Spatial Trajectory &amp; ROI Heatmap (Click canvas to place custom ROI probe)</span>
+              <span style="font-size:0.76rem;font-weight:500;color:var(--ink-subtle);">Blue = Low Bustle → Crimson/Gold = High Bustle</span>
+            </div>
+
+            <div id="kinArenaGrid" class="arena-grid">
+              <div class="canvas-wrap">
+                <canvas id="kinCanvasLeft" class="arena-canvas"></canvas>
+              </div>
+              <div id="kinRightWrap" class="canvas-wrap">
+                <canvas id="kinCanvasRight" class="arena-canvas"></canvas>
+              </div>
+            </div>
+
+            <div class="transport-bar">
+              <button id="kinPlayBtn" class="btn btn-primary" type="button">⏸ Pause</button>
+              <input id="kinFrameSlider" type="range" min="0" max="100" value="20" />
+              <select id="kinSpeedSelect" style="width:auto;">
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1.0×</option>
+                <option value="2">2.0×</option>
+              </select>
+              <span id="kinFrameReadout" class="frame-readout">Frame 0/0</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" data-i18n="kin_chart_title">
+              Global Nigiwai Time Series (Click or drag chart to scrub frames)
+            </h3>
+            <canvas id="kinChartCanvas" class="chart-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: VELOCITY-RANDOMNESS NIGIWAI ==================== -->
+    <section id="tab-randomness" class="tab-panel">
+      <div class="layout-grid">
+        <aside>
+          <div class="card">
+            <h2 class="card-title" data-i18n="rnd_title">Circular Statistics &amp; Speed Entropy</h2>
+            <p class="card-desc" data-i18n="rnd_desc">
+              Patent JP 7099771 B1: Measures bustle purely from velocity unit vectors on the complex circle and speed entropy — requiring zero pairwise distance O(N²) computation and preserving pedestrian privacy even under sparse sub-sampling.
+            </p>
+
+            <div class="control-group">
+              <label class="control-label" for="rndRatioSelect">
+                <span>Active Scenario for Phasor Inspection</span>
+              </label>
+              <select id="rndRatioSelect">
+                <option value="0">0% Shoppers (Pure Two-Way Passing)</option>
+                <option value="1">20% Shoppers / 80% Passers</option>
+                <option value="2" selected>50% Shoppers / 50% Passers</option>
+                <option value="3">80% Shoppers / 20% Passers</option>
+                <option value="4">100% Shoppers (Full Shopping Street)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Sliding Time Window S</span>
+                <span id="rndWinVal" class="control-val">8</span>
+              </div>
+              <input id="rndWinSlider" type="range" min="3" max="20" step="1" value="8" />
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Spatial vs. Individual Weight p</span>
+                <span id="rndWallVal" class="control-val">0.50</span>
+              </div>
+              <input id="rndWallSlider" type="range" min="0" max="1" step="0.05" value="0.50" />
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Speed Entropy Weight (1 − r)</span>
+                <span id="rndWentVal" class="control-val">0.40</span>
+              </div>
+              <input id="rndWentSlider" type="range" min="0" max="1" step="0.05" value="0.40" />
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Spatial Moment Mix q' (0 = R₂' axial, 1 = R₁')</span>
+                <span id="rndQrVal" class="control-val">0.00</span>
+              </div>
+              <input id="rndQrSlider" type="range" min="0" max="1" step="0.05" value="0.00" />
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Privacy Sub-Sampling Ratio</span>
+                <span id="rndSampVal" class="control-val">100%</span>
+              </div>
+              <input id="rndSampSlider" type="range" min="0.1" max="1.0" step="0.05" value="1.0" />
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Coordinate Sensor Noise σ</span>
+                <span id="rndNoiseVal" class="control-val">0.00</span>
+              </div>
+              <input id="rndNoiseSlider" type="range" min="0" max="0.25" step="0.01" value="0.0" />
+            </div>
+          </div>
+        </aside>
+
+        <div>
+          <div class="card">
+            <h3 class="card-title">
+              <span>Complex Unit Circle Velocity Phasors (Why T² = e²ⁱᶿ Solves Bidirectional Streets)</span>
+              <span id="rndFrameLabel" style="font-family:var(--mono);font-size:0.8rem;color:var(--primary);">Frame 40</span>
+            </h3>
+            <div class="canvas-wrap">
+              <canvas id="rndPhasorCanvas" class="phasor-canvas"></canvas>
+            </div>
+            <input id="rndFrameSlider" type="range" min="10" max="75" value="40" style="margin-top:0.65rem;" />
+          </div>
+
+          <div class="two-col" style="margin-top:1rem;">
+            <div class="card" style="margin-top:0;">
+              <h3 class="card-title">Time Series Across Shopper Ratios (0% → 100%)</h3>
+              <canvas id="rndSeriesCanvas" class="chart-canvas"></canvas>
+            </div>
+            <div class="card" style="margin-top:0;">
+              <h3 class="card-title">Mean Score vs. Shopper Population Ratio (JP 7099771 Fig. 4)</h3>
+              <canvas id="rndCurveCanvas" class="chart-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: GAUSSIAN RBF VELOCITY VECTOR FIELD ==================== -->
+    <section id="tab-vectorfield" class="tab-panel">
+      <div class="layout-grid">
+        <aside>
+          <div class="card">
+            <h2 class="card-title" data-i18n="vf_title">Gaussian RBF Velocity Field</h2>
+            <p class="card-desc" data-i18n="vf_desc">
+              Interpolates sparse pedestrian velocity observations into a smooth 2D field u(x, y) via Gaussian radial basis functions, analytically evaluating rotational bustle |curl u| and gathering sinks (div u).
+            </p>
+
+            <div class="control-group">
+              <label class="control-label" for="vfDatasetSelect"><span>Dataset</span></label>
+              <select id="vfDatasetSelect">
+                <option value="mot16_04">MOT16-04 Real Street Scene</option>
+                <option value="circulate_equal">Circular Shopping Street</option>
+                <option value="twoshops_street">Two-Shops Corridor</option>
+                <option value="live_sim">Live Browser Crowd Simulator</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="vfModeSelect"><span>Differential Operator Heatmap</span></label>
+              <select id="vfModeSelect">
+                <option value="curl">|curl u| = |∂v/∂x − ∂u/∂y| (Rotational Activity)</option>
+                <option value="div">div u = ∂u/∂x + ∂v/∂y (Blue=Convergence, Red=Divergence)</option>
+                <option value="speed">|u(x, y)| (Interpolated Flow Speed)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>RBF Kernel Width Parameter c</span>
+                <span id="vfConstVal" class="control-val">0.12</span>
+              </div>
+              <input id="vfConstSlider" type="range" min="0.01" max="0.80" step="0.01" value="0.12" />
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>IQR Velocity Outlier Filter</span>
+                <span id="vfIqrVal" class="control-val">1.5</span>
+              </div>
+              <input id="vfIqrSlider" type="range" min="0" max="3.5" step="0.25" value="1.5" />
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Ridge Regularization λ</span>
+                <span id="vfRidgeVal" class="control-val">0.08</span>
+              </div>
+              <input id="vfRidgeSlider" type="range" min="0.01" max="0.50" step="0.01" value="0.08" />
+            </div>
+          </div>
+        </aside>
+
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>Interpolated Velocity Quiver &amp; Differential Operator Contour Map</span>
+              <span style="font-size:0.77rem;color:var(--ink-subtle);">Cyan dots/arrows = Observed pedestrians | White arrows = RBF field</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="vfCanvas" class="vf-canvas"></canvas>
+            </div>
+            <div class="transport-bar">
+              <span style="font-size:0.82rem;font-weight:600;">Frame</span>
+              <input id="vfFrameSlider" type="range" min="0" max="100" value="35" />
+              <span id="vfFrameReadout" class="frame-readout">Frame 35</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: MACRO PEOPLE-FLOW TIME SERIES ==================== -->
+    <section id="tab-timeseries" class="tab-panel">
+      <div class="layout-grid">
+        <aside>
+          <div class="card">
+            <h2 class="card-title" data-i18n="ts_title">Macro People-Flow Time Series</h2>
+            <p class="card-desc" data-i18n="ts_desc">
+              100% synthetic 120-day 10-minute footfall benchmark demonstrating curve smoothing, morning-to-full-day forecasting, weekday/weekend/anomaly embedding, and VAR Granger causality.
+            </p>
+
+            <div class="control-group">
+              <label class="control-label" for="tsDaySelect"><span>Inspect Day (or click scatter plot)</span></label>
+              <select id="tsDaySelect"></select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="tsSmoothMethod"><span>Curve Smoothing Method</span></label>
+              <select id="tsSmoothMethod">
+                <option value="kde">Gaussian Kernel Density (KDE)</option>
+                <option value="savgol">Local Polynomial (Savitzky–Golay)</option>
+                <option value="fft">Low-Pass Fourier Series (FFT)</option>
+                <option value="hanning">Hanning Convolution Window</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Smoothing Bandwidth / Harmonics</span>
+                <span id="tsBwVal" class="control-val">3.0</span>
+              </div>
+              <input id="tsBwSlider" type="range" min="1.0" max="10.0" step="0.5" value="3.0" />
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Morning Observation Cutoff (from 07:00)</span>
+                <span id="tsObsVal" class="control-val">10:00 (18 bins)</span>
+              </div>
+              <input id="tsObsSlider" type="range" min="6" max="54" step="3" value="18" />
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="tsEmbedMetric"><span>Day-Profile Embedding Metric</span></label>
+              <select id="tsEmbedMetric">
+                <option value="pca">Euclidean Shape PCA + LOF</option>
+                <option value="kl">Symmetric Kullback–Leibler + LOF</option>
+              </select>
+            </div>
+          </div>
+        </aside>
+
+        <div>
+          <div class="kpi-strip">
+            <div class="kpi-box">
+              <div class="kpi-label">Selected Day Footfall</div>
+              <div class="kpi-value" id="tsKpiTotal">—</div>
+              <div class="kpi-sub" id="tsKpiType">—</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">Full-Day Forecast R²</div>
+              <div class="kpi-value" id="tsKpiR2">—</div>
+              <div class="kpi-sub" id="tsKpiRmse">RMSE: —</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">Granger Causality (Lag 2)</div>
+              <div class="kpi-value" id="tsKpiGranger">—</div>
+              <div class="kpi-sub">Exogenous Index → Daily Footfall</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">
+              <span>Intraday 10-Minute Profile &amp; Early-Day Curve Forecast (07:00–24:00)</span>
+            </h3>
+            <canvas id="tsForecastCanvas" class="chart-canvas"></canvas>
+          </div>
+
+          <div class="two-col" style="margin-top:1rem;">
+            <div class="card" style="margin-top:0;">
+              <h3 class="card-title">Day-Profile Embedding &amp; LOF Anomaly Detection (Click any dot)</h3>
+              <canvas id="tsScatterCanvas" class="scatter-canvas"></canvas>
+            </div>
+            <div class="card" style="margin-top:0;">
+              <h3 class="card-title">Bidirectional VAR(p) Granger Causality F-Tests</h3>
+              <div style="max-height:280px;overflow-y:auto;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Lag p</th>
+                      <th style="text-align:right;">F (Exo→Flow)</th>
+                      <th style="text-align:right;">p-value</th>
+                      <th style="text-align:right;">F (Flow→Exo)</th>
+                      <th style="text-align:right;">p-value</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tsGrangerBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: MATHEMATICAL REFERENCE & PYTHON API ==================== -->
+    <section id="tab-docs" class="tab-panel">
+      <div class="card" style="margin-bottom:1.1rem;">
+        <h2 class="card-title">System &amp; Method Overview</h2>
+        <img src="assets/scheme.svg" alt="Overview of the Nigiwai analysis scheme" style="width:100%;height:auto;display:block;border-radius:8px;" />
+      </div>
+      <div class="doc-grid">
+        <div class="card">
+          <h2 class="card-title">1. Pairwise Kinematic Nigiwai (IEEE Access 2021)</h2>
+          <p class="card-desc">
+            Analogous to classical kinematics, local bustle requires both spatial proximity and low relative velocity between interacting pedestrians \(i, j\) or stationary shop ROIs:
+          </p>
+          <div class="math-card">
+            $$\tilde{d}_{i,j,t} = \alpha d_{i,j,t} + (1-\alpha)\tilde{d}_{i,j,t-1}, \qquad \tilde{v}_{i,j,t} = \beta \frac{|\tilde{d}_{i,j,t} - \tilde{d}_{i,j,t-1}|}{\Delta t} + (1-\beta)\tilde{v}_{i,j,t-1}$$
+            $$\mathrm{Nig}_L(i, t) = \sum_{j \in (N_t \cap N_{t-1})\setminus\{i\}} w_j \frac{\exp(-\tilde{d}_{i,j,t}/W_d)}{(\tilde{v}_{i,j,t}/W_v + 1)^2}$$
+            $$\mathrm{Nig}^P_G(t_s, t_f) = \frac{1}{T}\sum_{t=t_s}^{t_f}\sqrt{\sum_{i \in N_t}\mathrm{Nig}_L(i,t)}, \qquad \mathrm{Nig}^R_G(t_s, t_f) = \frac{1}{T|N_{\mathrm{ROI}}|}\sum_{t=t_s}^{t_f}\sum_{r \in N_{\mathrm{ROI}}}\mathrm{Nig}_L(r,t)$$
+          </div>
+          <p class="card-desc">
+            Setting \(W_v \to \infty\) recovers the purely positional density estimator \(\mathrm{Den}_L(i,t) = \sum_j \exp(-\tilde{d}_{i,j,t}/W_d)\), which scales with headcount and fails to distinguish shoppers from dense commuter flows.
+          </p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">2. Velocity-Randomness &amp; RBF Vector Fields</h2>
+          <p class="card-desc">
+            <strong>Circular Statistics &amp; Speed Entropy (Patent JP 7099771 B1):</strong> Maps unit velocity vectors to \(T_{i,t} = (u_{i,t} + \mathrm{i}v_{i,t})/|\mathbf{v}_{i,t}| \in S^1\). Using the 2nd trigonometric moment \(T_{i,t}^2 = e^{2\mathrm{i}\theta_{i,t}}\) identifies opposite street directions (\(\theta\) and \(\theta+\pi\)):
+          </p>
+          <div class="math-card">
+            $$R_m(i,t) = \left|\frac{1}{S}\sum_{k=t-S+1}^t T_{i,k}^m\right|, \quad R'_2(t) = \left|\frac{1}{|N_t|}\sum_{i \in N_t} T_{i,t}^2\right|, \quad R_v(i,t) = 1 + \frac{1}{\log S}\sum_{k=t-S+1}^t p_{i,k}\log p_{i,k}$$
+            $$\mathrm{Nig}_{\mathrm{rand}}(t) = \bigl(1 - R'_2(t)\bigr)^p \left(\frac{1}{|N_t|}\sum_{i \in N_t} \bigl(1 - R_2(i,t)\bigr)^r R_v(i,t)^{1-r}\right)^{1-p}$$
+          </div>
+          <p class="card-desc">
+            <strong>Gaussian RBF Vector Field:</strong> Fits \(\mathbf{u}(\mathbf{x}) = \sum_m \mathbf{w}_m \exp(-c\|\mathbf{x}-\mathbf{c}_m\|^2)\) to evaluate analytical curl \(\nabla \times \mathbf{u}\) and divergence \(\nabla \cdot \mathbf{u}\).
+          </p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">3. Modern Python Package Quickstart</h2>
+          <p class="card-desc">
+            For batch automation, custom simulations, homography calibration, and MP4 video overlay generation, install the companion <code>nigiwai</code> Python package (Python 3.10+):
+          </p>
+          <pre class="code-block">pip install -e ".[all]"
+
+# 1. Pairwise Kinematic Nigiwai on Vadere or MOT16-04
+nigiwai kinematics -i data/vadere/shopping_100.txt --roi-grid 24 40
+nigiwai kinematics -i data/mot16/MOT16-04.csv -v data/mot16/MOT16-04.mp4
+
+# 2. Velocity-Randomness &amp; RBF Vector Field (Curl / Div)
+nigiwai randomness -i data/vadere/ratio_twoway/ratio_080.txt.gz
+nigiwai vectorfield -i data/mot16/MOT16-04.csv --frame 200
+
+# 3. Macro People-Flow Synthetic Benchmark &amp; Local Web Demo
+nigiwai timeseries -o output/macro
+nigiwai serve</pre>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">4. Citation &amp; Acknowledgments</h2>
+          <p class="card-desc">
+            Supported by JST Center of Innovation (COI) Program Grant <code>JPMJCE1318</code>; recipient of the <strong>37th Telecom Interdisciplinary Research Award</strong>. All datasets included here are synthetic simulations or the public MOT16-04 benchmark. Codebase refactoring and interactive web visualization were developed with assistance from Google Gemini.
+          </p>
+          <pre class="code-block">@article{abdelwahab2021measuring,
+  author  = {Abdelwahab, Mohamed A. and Kaji, Shizuo and Hori, Maiya
+             and Takano, Shigeru and Arakawa, Yutaka and Taniguchi, Rin-ichiro},
+  title   = {Measuring ``Nigiwai'' From Pedestrian Movement},
+  journal = {IEEE Access},
+  volume  = {9},
+  pages   = {24859--24871},
+  year    = {2021},
+  doi     = {10.1109/ACCESS.2021.3056698}
+}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

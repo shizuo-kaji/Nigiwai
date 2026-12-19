@@ -1,1 +1,26 @@
+# Byte-compiled / caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments & packaging (never sync inside Dropbox)
+.venv/
+venv/
+env/
+node_modules/
+build/
+dist/
+*.egg-info/
+
+# Local experiment outputs
+output/
+output_*/
+outputs/
+
+# OS / Editor metadata
 .DS_Store
+Thumbs.db
+.ipynb_checkpoints/

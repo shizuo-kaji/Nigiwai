@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390" role="img" aria-labelledby="schemeTitle schemeDesc">
+  <title id="schemeTitle">Overview of the Nigiwai Analysis Scheme</title>
+  <desc id="schemeDesc">Pipeline from camera video or crowd simulation through trajectory preprocessing to four quantitative analysis methods (Pairwise Kinematics, Velocity Randomness, RBF Vector Field, and Macro Flow Time Series) and interactive visualization.</desc>
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .stage-lbl { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; font-weight: 700; fill: #475569; letter-spacing: 0.04em; text-transform: uppercase; }
+      .box-blue { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.5; rx: 8; }
+      .box-pink { fill: #fff1f2; stroke: #e11d48; stroke-width: 1.5; rx: 8; }
+      .box-amber { fill: #fffbeb; stroke: #d97706; stroke-width: 1.5; rx: 8; }
+      .box-green { fill: #ecfdf5; stroke: #059669; stroke-width: 1.5; rx: 8; }
+      .h-txt { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .b-txt { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; fill: #334155; }
+      .m-txt { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 12px; fill: #1e293b; }
+      .note-txt { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #64748b; }
+      .arrow { stroke: #64748b; stroke-width: 1.7; fill: none; marker-end: url(#arrowhead); }
+      .arrow-pink { stroke: #e11d48; stroke-width: 1.7; fill: none; marker-end: url(#arrowheadPink); }
+    </style>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#64748b" />
+    </marker>
+    <marker id="arrowheadPink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#e11d48" />
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="960" height="390" rx="10" />
+  <rect x="4" y="4" width="952" height="382" rx="8" fill="none" stroke="#e2e8f0" stroke-width="1" />
+
+  <!-- Column Headers -->
+  <text class="stage-lbl" x="115" y="28" text-anchor="middle">1. Sensing &amp; Simulation</text>
+  <text class="stage-lbl" x="315" y="28" text-anchor="middle">2. Preprocessing</text>
+  <text class="stage-lbl" x="575" y="28" text-anchor="middle">3. Quantitative Bustle &amp; Flow Models</text>
+  <text class="stage-lbl" x="855" y="28" text-anchor="middle">4. Output &amp; Analysis</text>
+
+  <!-- Stage 1: Inputs -->
+  <rect class="box-blue" x="25" y="55" width="180" height="92" />
+  <text class="h-txt" x="115" y="79" text-anchor="middle">Video / LiDAR Sensor</text>
+  <text class="b-txt" x="115" y="99" text-anchor="middle">Multi-object tracking</text>
+  <text class="b-txt" x="115" y="116" text-anchor="middle">(e.g., YOLO on MOT16)</text>
+  <text class="note-txt" x="115" y="135" text-anchor="middle">Bounding boxes (X, Y, W, H)</text>
+
+  <rect class="box-blue" x="25" y="170" width="180" height="76" />
+  <text class="h-txt" x="115" y="194" text-anchor="middle">Crowd Simulator</text>
+  <text class="b-txt" x="115" y="213" text-anchor="middle">Vadere / Agent models</text>
+  <text class="note-txt" x="115" y="232" text-anchor="middle">Shopping vs. passing scenes</text>
+
+  <rect class="box-blue" x="25" y="286" width="180" height="72" />
+  <text class="h-txt" x="115" y="310" text-anchor="middle">Gate / Area Counts</text>
+  <text class="b-txt" x="115" y="329" text-anchor="middle">10-min pedestrian flow</text>
+  <text class="note-txt" x="115" y="347" text-anchor="middle">&amp; exogenous time series</text>
+
+  <!-- Stage 2: Preprocessor -->
+  <rect class="box-blue" x="235" y="88" width="160" height="132" />
+  <text class="h-txt" x="315" y="114" text-anchor="middle">Trajectory</text>
+  <text class="h-txt" x="315" y="131" text-anchor="middle">Preprocessor</text>
+  <text class="b-txt" x="315" y="153" text-anchor="middle">• 4-point homography</text>
+  <text class="b-txt" x="315" y="170" text-anchor="middle">• Gap interpolation</text>
+  <text class="b-txt" x="315" y="187" text-anchor="middle">• EMA noise filtering</text>
+  <text class="m-txt" x="315" y="208" text-anchor="middle">(x_i(t), y_i(t)) + ROI</text>
+
+  <!-- Arrows Stage 1 -> Stage 2 -->
+  <path class="arrow" d="M 205 101 L 228 130" />
+  <path class="arrow" d="M 205 205 L 228 176" />
+
+  <!-- Stage 3: Four Core Models -->
+  <!-- Model A: Pairwise Kinematic Nigiwai -->
+  <rect class="box-pink" x="430" y="45" width="290" height="84" />
+  <text class="h-txt" x="575" y="66" text-anchor="middle">A. Pairwise Kinematic Nigiwai (IEEE Access)</text>
+  <text class="b-txt" x="575" y="85" text-anchor="middle">Distance d̃_ij &amp; relative speed ṽ_ij interaction:</text>
+  <text class="m-txt" x="575" y="103" text-anchor="middle">exp(−d̃_ij / W_d) / (ṽ_ij / W_v + 1)²</text>
+  <text class="note-txt" x="575" y="120" text-anchor="middle">Local Ped / Shop ROI Nig_L → Global Nig^P_G, Nig^R_G</text>
+
+  <!-- Model B: Velocity Randomness -->
+  <rect class="box-pink" x="430" y="141" width="290" height="66" />
+  <text class="h-txt" x="575" y="161" text-anchor="middle">B. Velocity Randomness (Circular Stats)</text>
+  <text class="b-txt" x="575" y="179" text-anchor="middle">Unit phasors T = e^{iθ}, axial T² = e^{2iθ} (R₁, R₂)</text>
+  <text class="note-txt" x="575" y="196" text-anchor="middle">+ Speed entropy R_v (O(N), no persistent ID required)</text>
+
+  <!-- Model C: RBF Vector Field -->
+  <rect class="box-pink" x="430" y="219" width="290" height="58" />
+  <text class="h-txt" x="575" y="239" text-anchor="middle">C. Gaussian RBF Velocity Field</text>
+  <text class="b-txt" x="575" y="257" text-anchor="middle">Smooth field u(x, y) → |curl u| (eddies) &amp; div u (sinks)</text>
+
+  <!-- Model D: Macro Flow Time Series -->
+  <rect class="box-amber" x="430" y="289" width="290" height="69" />
+  <text class="h-txt" x="575" y="309" text-anchor="middle">D. Macro People-Flow Time Series</text>
+  <text class="b-txt" x="575" y="327" text-anchor="middle">KDE / GMM / FFT smoothing, morning-to-day forecast,</text>
+  <text class="note-txt" x="575" y="344" text-anchor="middle">PCA / KL + LOF anomaly detection &amp; VAR Granger causality</text>
+
+  <!-- Arrows Stage 2 -> Stage 3 -->
+  <path class="arrow-pink" d="M 395 130 L 423 92" />
+  <path class="arrow-pink" d="M 395 154 L 423 172" />
+  <path class="arrow-pink" d="M 395 178 L 423 244" />
+  <path class="arrow" d="M 205 323 L 423 323" />
+
+  <!-- Stage 4: Outputs -->
+  <rect class="box-green" x="765" y="64" width="175" height="136" />
+  <text class="h-txt" x="852" y="89" text-anchor="middle">Interactive Web Demo</text>
+  <text class="note-txt" x="852" y="105" text-anchor="middle">(GitHub Pages / Browser)</text>
+  <text class="b-txt" x="852" y="128" text-anchor="middle">• 2D ROI heatmaps</text>
+  <text class="b-txt" x="852" y="146" text-anchor="middle">• Live parameter tuning</text>
+  <text class="b-txt" x="852" y="164" text-anchor="middle">• Phasor &amp; curl/div maps</text>
+  <text class="b-txt" x="852" y="182" text-anchor="middle">• Local CSV / .traj drop</text>
+
+  <rect class="box-green" x="765" y="222" width="175" height="126" />
+  <text class="h-txt" x="852" y="247" text-anchor="middle">Python Package &amp; CLI</text>
+  <text class="note-txt" x="852" y="263" text-anchor="middle">(src/nigiwai)</text>
+  <text class="b-txt" x="852" y="286" text-anchor="middle">• Batch CSV / JSON stats</text>
+  <text class="b-txt" x="852" y="304" text-anchor="middle">• Publication plots</text>
+  <text class="b-txt" x="852" y="322" text-anchor="middle">• MP4 video overlays</text>
+
+  <!-- Arrows Stage 3 -> Stage 4 -->
+  <path class="arrow" d="M 720 88 L 758 112" />
+  <path class="arrow" d="M 720 174 L 758 148" />
+  <path class="arrow" d="M 720 248 L 758 176" />
+  <path class="arrow" d="M 720 248 L 758 270" />
+  <path class="arrow" d="M 720 323 L 758 302" />
+</svg>

@@ -1,0 +1,42 @@
+cff-version: 1.2.0
+title: "Nigiwai: Measuring Bustle and Crowd Dynamics from Pedestrian Movement"
+message: "If you use this software in your research, please cite the following paper."
+type: software
+license: MIT
+repository-code: "https://github.com/shizuo-kaji/Nigiwai"
+url: "https://shizuo-kaji.github.io/Nigiwai/"
+authors:
+  - family-names: Abdelwahab
+    given-names: Mohamed A.
+  - family-names: Kaji
+    given-names: Shizuo
+  - family-names: Hori
+    given-names: Maiya
+  - family-names: Takano
+    given-names: Shigeru
+  - family-names: Arakawa
+    given-names: Yutaka
+  - family-names: Taniguchi
+    given-names: Rin-ichiro
+preferred-citation:
+  type: article
+  title: "Measuring “Nigiwai” From Pedestrian Movement"
+  authors:
+    - family-names: Abdelwahab
+      given-names: Mohamed A.
+    - family-names: Kaji
+      given-names: Shizuo
+    - family-names: Hori
+      given-names: Maiya
+    - family-names: Takano
+      given-names: Shigeru
+    - family-names: Arakawa
+      given-names: Yutaka
+    - family-names: Taniguchi
+      given-names: Rin-ichiro
+  journal: "IEEE Access"
+  volume: 9
+  start: 24859
+  end: 24871
+  year: 2021
+  doi: "10.1109/ACCESS.2021.3056698"

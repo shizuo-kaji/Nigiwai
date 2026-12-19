@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nigiwai"
+version = "2.0.0"
+description = "Measuring bustle (Nigiwai) and crowd dynamics from pedestrian movement and flow time series"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Shizuo Kaji", email = "skaji@imi.kyushu-u.ac.jp" },
+    { name = "Mohamed A. Abdelwahab" },
+    { name = "Hyeongki Park" },
+    { name = "Maiya Hori" },
+    { name = "Shigeru Takano" },
+    { name = "Yutaka Arakawa" },
+    { name = "Rin-ichiro Taniguchi" },
+]
+keywords = [
+    "pedestrian-dynamics",
+    "crowd-analysis",
+    "nigiwai",
+    "circular-statistics",
+    "vector-fields",
+    "people-flow",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+ml = [
+    "scikit-learn>=1.3",
+]
+video = [
+    "opencv-python>=4.8",
+    "Pillow>=10.0",
+]
+all = [
+    "scikit-learn>=1.3",
+    "opencv-python>=4.8",
+    "Pillow>=10.0",
+]
+dev = [
+    "pytest>=7.4",
+    "scikit-learn>=1.3",
+]
+
+[project.urls]
+Homepage = "https://shizuo-kaji.github.io/Nigiwai/"
+Repository = "https://github.com/shizuo-kaji/Nigiwai"
+Paper = "https://doi.org/10.1109/ACCESS.2021.3056698"
+
+[project.scripts]
+nigiwai = "nigiwai.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
